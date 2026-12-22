@@ -56,7 +56,7 @@ def inverse_kinematics(target):
     return q
 
 # Scene (metres): 3 objects on the floor and 3 shelves at different heights/places
-OBJECTS = [np.array(p) for p in ([0.45, -0.45, 0], [0.15, -0.8, 0], [-0.35, -0.35, 0])]
+OBJECTS = [np.array(p) for p in ([0.4, -0.3, 0], [0.56, -0.42, 0], [0.72, -0.54, 0])]  # a row, 0.5 / 0.7 / 0.9 m from the base
 SHELVES = [np.array(p) for p in ([0.4, 0.4, 0.3], [0, 0.8, 0.6], [-0.45, 0.45, 0.9])]
 HOME = pose(0, 60, 0.0, -150)
 LIFT = np.array([0, 0, 0.15])  # go 15 cm above a target before/after touching it
