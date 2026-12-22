@@ -1,6 +1,6 @@
 # PDE4431 CW2 – Industrial Manipulator Kinematics Modelling
 
-A 4-joint **R-R-P-R** telescopic robot arm, simulated in Python as a stick figure. It picks **three objects from the floor** and places them on **three shelves** at different heights and locations.
+A 4-joint **R-R-P-R** telescopic robot arm, simulated in Python in 3D with solid links. It picks **three objects from the floor** and places them on **three shelves** at different heights and locations.
 
 **Video demonstration:** _[YouTube link here]_
 
@@ -18,6 +18,8 @@ The robot is a short column with a telescopic boom on top, mounted on a fixed ba
 | 4 | Revolute (θ4) | Wrist: tilts the hand. At θ4 = 0 the hand is in line with the boom. The tip of the hand is the end effector |
 
 Link lengths: L1 = 0.5 m (base column, floor to shoulder), L2 = 0.5 m (boom when fully retracted), L3 = 0.2 m (hand). The boom is 0.5 m long retracted and 1.0 m fully extended. Link 2 has zero length (the shoulder and the start of the boom are at the same point), so it is not drawn.
+
+The robot is drawn with solid parts placed on the joint positions from forward kinematics: a base turntable, a column, round housings at the shoulder and wrist, a square outer beam with a thinner inner beam that slides out of it (the prismatic joint), and a two-finger gripper. The end effector is the point between the fingertips.
 
 ## DH parameters (standard DH)
 
@@ -82,4 +84,4 @@ python robot.py
 
 ## Limitations
 
-- This is a kinematics-only stick figure, as the brief allows. It has no gripper, dynamics or collision checking.
+- This is a kinematics-only model. The solid parts are only for display: there is no gripper, dynamics or collision checking.
