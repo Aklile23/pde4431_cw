@@ -2,7 +2,7 @@
 
 A 4-joint **R-R-P-R** robot arm, simulated in Python in 3D with solid links. It picks **three objects from the floor** and places them on **three shelves** at different heights and locations.
 
-**Video demonstration:** _[YouTube link here]_
+**Video demonstration:** https://youtu.be/chlyjiABceE
 
 ![Robot releasing object 2 on shelf 2](screenshot.png)
 
@@ -78,7 +78,3 @@ python robot.py
 - **Run task** animates the full sequence of moving all three objects onto their shelves.
 - **Reset** puts the objects back on the floor, the robot back at home and the camera back to the default view. Drag with the mouse to rotate the view.
 - Buttons are ignored while the robot is moving.
-
-## Limitations
-
-- This is a kinematics-only model. The solid shapes are only for display, and there is no collision checking.
