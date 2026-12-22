@@ -85,12 +85,15 @@ def bar(a, b, radius, sides):
     return walls + [A[:-1], B[:-1]]                          # side walls plus the two end caps
 
 BODY, JOINT, SLIDER, GRIP, BOX = 'darkorange', 'dimgray', 'deepskyblue', 'navy', 'gold'
+BACKGROUND, WALL, FLOOR = '#eef1f5', '#f8f9fb', '#cfd6df'  # window, back walls and floor colours
 
 def draw_robot(ax, q, title):
     ax.cla()
     ax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_zlim(0, 1.3)
     ax.set_box_aspect((2, 2, 1.3))  # same scale on all three axes, so shapes are not squashed
-    ax.set_xlabel('X'); ax.set_ylabel('Y'); ax.set_zlabel('Z')
+    ax.set_xlabel('X (m)'); ax.set_ylabel('Y (m)'); ax.set_zlabel('Z (m)')
+    ax.set_facecolor(BACKGROUND)
+    ax.xaxis.set_pane_color(WALL); ax.yaxis.set_pane_color(WALL); ax.zaxis.set_pane_color(FLOOR)
     draw_scene(ax)
     p = forward_kinematics(q)
     base, shoulder, wrist, tip = p[0], p[1], p[3], p[4]   # p[2] is the shoulder again (link 2 has no length)
@@ -126,9 +129,9 @@ def draw_robot(ax, q, title):
     for color, name in [(BODY, 'Links (column, boom)'), (JOINT, 'Revolute joints (base, shoulder, wrist)'),
                         (SLIDER, 'Prismatic joint (boom slides out)'), (GRIP, 'Hand and gripper'), (BOX, 'Objects')]:
         ax.plot([], [], [], color=color, lw=5, label=name)  # legend entries
-    ax.legend(loc='upper left', fontsize=7)
+    ax.legend(loc='upper left', bbox_to_anchor=(-0.08, 1.0), fontsize=8, facecolor='white', framealpha=0.9)
     x, y, z = np.round(tip, 2) + 0.0  # + 0.0 stops a tiny rounding error printing as -0.00
-    ax.set_title(f'{title}\nEnd effector = ({x:.2f}, {y:.2f}, {z:.2f}) m')
+    ax.set_title(f'{title}\nEnd effector = ({x:.2f}, {y:.2f}, {z:.2f}) m', fontweight='bold')
     plt.draw()
 
 def move(ax, q_a, q_b, carry, title, steps=12):
@@ -160,20 +163,45 @@ def run_task(ax):
     move(ax, q, HOME, None, 'Task complete')
     assert np.allclose(obj_pos, SHELVES), 'an object did not end on its shelf'
 
+busy = False  # True while the robot is moving
+
+def click(action):
+    """Run a button's action, ignoring clicks while the robot is already moving."""
+    global busy
+    if busy:
+        return
+    busy = True
+    try:
+        action()
+    finally:
+        busy = False
+
+def reset(ax):
+    """Put the objects back on the floor and the robot back at home."""
+    obj_pos[:] = [o.copy() for o in OBJECTS]
+    draw_robot(ax, HOME, 'Home')
+
 def main():
-    fig = plt.figure(figsize=(9, 7))
-    ax = fig.add_subplot(projection='3d')
-    fig.subplots_adjust(bottom=0.15)
+    plt.rcParams['toolbar'] = 'None'  # hide matplotlib's own toolbar
+    fig = plt.figure(figsize=(10, 7.5), facecolor=BACKGROUND)
+    fig.canvas.manager.set_window_title('PDE4431 CW2 - Telescopic robot arm (R-R-P-R)')
+    ax = fig.add_axes([0.0, 0.10, 1.0, 0.82], projection='3d')
+    POSE, RUN, RESET = ('#2f3b52', '#4a5d80'), ('#e8590c', '#ff7f32'), ('#6c757d', '#8d969e')  # (colour, hover colour)
+    # each button: label, colours, what it does
+    actions = [('Floor', POSE, lambda: draw_robot(ax, inverse_kinematics(OBJECTS[0]), 'Floor')),
+               ('Shelf 1', POSE, lambda: draw_robot(ax, inverse_kinematics(SHELVES[0]), 'Shelf 1')),
+               ('Shelf 2', POSE, lambda: draw_robot(ax, inverse_kinematics(SHELVES[1]), 'Shelf 2')),
+               ('Shelf 3', POSE, lambda: draw_robot(ax, inverse_kinematics(SHELVES[2]), 'Shelf 3')),
+               ('Run task', RUN, lambda: run_task(ax)),
+               ('Reset', RESET, lambda: reset(ax))]
     buttons = []
-    targets = [('Floor', inverse_kinematics(OBJECTS[0]))]
-    targets += [(f'Shelf {i+1}', inverse_kinematics(s)) for i, s in enumerate(SHELVES)]
-    for i, (name, q) in enumerate(targets):
-        b = Button(fig.add_axes([0.1 + i*0.2, 0.03, 0.17, 0.06]), name)
-        b.on_clicked(lambda _, n=name, q=q: draw_robot(ax, q, n))
+    for i, (name, (color, hover), action) in enumerate(actions):
+        b = Button(fig.add_axes([0.065 + i*0.148, 0.03, 0.13, 0.06]), name, color=color, hovercolor=hover)
+        b.label.set_color('white'); b.label.set_fontweight('bold')
+        for edge in b.ax.spines.values():
+            edge.set_visible(False)  # no border line around the button
+        b.on_clicked(lambda _, action=action: click(action))
         buttons.append(b)  # keep references so buttons stay clickable
-    run = Button(fig.add_axes([0.85, 0.12, 0.12, 0.06]), 'Run task')
-    run.on_clicked(lambda _: run_task(ax))
-    buttons.append(run)
     draw_robot(ax, HOME, 'Home')
     plt.show()
 
