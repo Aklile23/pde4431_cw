@@ -1,6 +1,6 @@
 # PDE4431 CW2 – Industrial Manipulator Kinematics Modelling
 
-A 4-joint **R-R-P-R** telescopic robot arm, simulated in Python in 3D with solid links. It picks **three objects from the floor** and places them on **three shelves** at different heights and locations.
+A 4-joint **R-R-P-R** robot arm, simulated in Python in 3D with solid links. It picks **three objects from the floor** and places them on **three shelves** at different heights and locations.
 
 **Video demonstration:** _[YouTube link here]_
 
@@ -8,7 +8,7 @@ A 4-joint **R-R-P-R** telescopic robot arm, simulated in Python in 3D with solid
 
 ## The robot
 
-The robot is a short column with a telescopic boom on top, mounted on a fixed base at the origin (z up, floor at z = 0). It is the Stanford arm (R-R-P) from the lecture slides (slide 10) with a wrist joint added, so the boom tilts and slides in and out like a crane, and the hand always points straight down at the object.
+The robot is a short column with a boom on top that slides in and out (the prismatic joint), mounted on a fixed base at the origin (z up, floor at z = 0). It is the Stanford arm (R-R-P) from the lecture slides (slide 10) with a wrist joint added, so the boom tilts and extends like a crane, and the hand always points straight down at the object.
 
 | Joint | Type | What it does |
 |---|---|---|
@@ -63,14 +63,16 @@ The robot is drawn with solid parts placed on the joint positions from forward k
 
 ## Scene (metres)
 
-The objects and shelves are at different distances from the base, so the boom has to extend by a different amount for each one.
+The three objects sit in a straight row on the floor, 0.5 m, 0.7 m and 0.9 m from the base. The base faces the same way for every pick-up and only the boom slides further out each time, which shows the prismatic joint at work. The shelves are at three heights in three directions.
 
 | | Position (x, y, z) |
 |---|---|
-| Object 1 / 2 / 3 (floor) | (0.45, −0.45, 0) / (0.15, −0.8, 0) / (−0.35, −0.35, 0) |
+| Object 1 / 2 / 3 (floor) | (0.4, −0.3, 0) / (0.56, −0.42, 0) / (0.72, −0.54, 0) |
 | Shelf 1 | (0.4, 0.4, **0.3**) |
 | Shelf 2 | (0, 0.8, **0.6**) |
 | Shelf 3 | (−0.45, 0.45, **0.9**) |
+
+Each shelf is drawn as a 24 cm square board on four legs. The position in the table is the centre of the board's top surface.
 
 ## How to run
 
@@ -81,6 +83,8 @@ python robot.py
 
 - **Floor / Shelf 1 / Shelf 2 / Shelf 3** buttons show the robot pose reaching each position.
 - **Run task** animates the full sequence of moving all three objects onto their shelves.
+- **Reset** puts the objects back on the floor and the robot back at home.
+- Buttons are ignored while the robot is moving.
 
 ## Limitations
 

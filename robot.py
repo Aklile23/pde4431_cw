@@ -62,14 +62,6 @@ HOME = pose(0, 60, 0.0, -150)
 LIFT = np.array([0, 0, 0.15])  # go 15 cm above a target before/after touching it
 obj_pos = [o.copy() for o in OBJECTS]  # current object positions (they move when carried)
 
-def draw_scene(ax):
-    s = 0.12  # half size of a shelf plate
-    for x, y, z in SHELVES:
-        plate = [[x-s, y-s, z], [x+s, y-s, z], [x+s, y+s, z], [x-s, y+s, z]]
-        ax.add_collection3d(Poly3DCollection([plate], color='tan', alpha=0.6))
-        lx, ly = x + s*np.sign(x), y + s*np.sign(y)           # leg on the side away from the robot
-        ax.plot([lx, lx], [ly, ly], [0, z], color='tan')
-
 def bar(a, b, radius, sides):
     """Faces of a bar from point a to point b. sides=4 gives a square beam, sides=24 looks round."""
     axis = (b - a) / np.linalg.norm(b - a)                   # direction along the bar
@@ -85,6 +77,19 @@ def bar(a, b, radius, sides):
     return walls + [A[:-1], B[:-1]]                          # side walls plus the two end caps
 
 BODY, JOINT, SLIDER, GRIP, BOX = 'darkorange', 'dimgray', 'deepskyblue', 'navy', 'gold'
+BOARD, LEG = 'burlywood', 'saddlebrown'
+
+def shelf_parts():
+    """Each shelf is a square board on four legs. Same format as the robot parts."""
+    up = np.array([0, 0, 1.0])
+    parts = []
+    for shelf in SHELVES:
+        floor = shelf * [1, 1, 0]                                   # the point on the floor under the shelf
+        parts.append((shelf - 0.02*up, shelf, 0.17, 4, BOARD))      # board, 24 cm square, top surface at shelf height
+        for dx, dy in [(-0.1, -0.1), (-0.1, 0.1), (0.1, -0.1), (0.1, 0.1)]:
+            corner = floor + [dx, dy, 0]
+            parts.append((corner, corner + (shelf[2] - 0.02)*up, 0.012, 4, LEG))
+    return parts
 BACKGROUND, WALL, FLOOR = '#eef1f5', '#f8f9fb', '#cfd6df'  # window, back walls and floor colours
 
 def draw_robot(ax, q, title):
@@ -94,7 +99,6 @@ def draw_robot(ax, q, title):
     ax.set_xlabel('X (m)'); ax.set_ylabel('Y (m)'); ax.set_zlabel('Z (m)')
     ax.set_facecolor(BACKGROUND)
     ax.xaxis.set_pane_color(WALL); ax.yaxis.set_pane_color(WALL); ax.zaxis.set_pane_color(FLOOR)
-    draw_scene(ax)
     p = forward_kinematics(q)
     base, shoulder, wrist, tip = p[0], p[1], p[3], p[4]   # p[2] is the shoulder again (link 2 has no length)
     up = np.array([0, 0, 1.0])
@@ -116,6 +120,7 @@ def draw_robot(ax, q, title):
              (palm - 0.05*pin, tip - 0.05*pin, 0.012, 8, GRIP),          # gripper finger
              (palm + 0.05*pin, tip + 0.05*pin, 0.012, 8, GRIP)]          # gripper finger
     parts += [(o, o + 0.06*up, 0.042, 4, BOX) for o in obj_pos]         # the three objects, as small boxes
+    parts += shelf_parts()
     faces, colors = [], []
     for a, b, radius, sides, color in parts:
         if np.linalg.norm(b - a) > 1e-6:  # skip the inner beam when the boom is fully retracted
@@ -126,8 +131,10 @@ def draw_robot(ax, q, title):
     # flat colours with thin outlines (no lighting), so a part keeps the same colour as it moves
     ax.add_collection3d(Poly3DCollection(faces, facecolors=colors, edgecolors='black', linewidths=0.3))
     ax.scatter(*tip, color='purple', s=40, label='End effector')
+    for i, (x, y, z) in enumerate(SHELVES):
+        ax.text(x, y, z + 0.12, f'Shelf {i+1}', ha='center', fontsize=8, fontweight='bold')
     for color, name in [(BODY, 'Links (column, boom)'), (JOINT, 'Revolute joints (base, shoulder, wrist)'),
-                        (SLIDER, 'Prismatic joint (boom slides out)'), (GRIP, 'Hand and gripper'), (BOX, 'Objects')]:
+                        (SLIDER, 'Prismatic joint (boom slides out)'), (GRIP, 'Hand and gripper'), (BOX, 'Objects'), (BOARD, 'Shelves')]:
         ax.plot([], [], [], color=color, lw=5, label=name)  # legend entries
     ax.legend(loc='upper left', bbox_to_anchor=(-0.08, 1.0), fontsize=8, facecolor='white', framealpha=0.9)
     x, y, z = np.round(tip, 2) + 0.0  # + 0.0 stops a tiny rounding error printing as -0.00
@@ -184,7 +191,7 @@ def reset(ax):
 def main():
     plt.rcParams['toolbar'] = 'None'  # hide matplotlib's own toolbar
     fig = plt.figure(figsize=(10, 7.5), facecolor=BACKGROUND)
-    fig.canvas.manager.set_window_title('PDE4431 CW2 - Telescopic robot arm (R-R-P-R)')
+    fig.canvas.manager.set_window_title('PDE4431 CW2 - R-R-P-R robot arm')
     ax = fig.add_axes([0.0, 0.10, 1.0, 0.82], projection='3d')
     POSE, RUN, RESET = ('#2f3b52', '#4a5d80'), ('#e8590c', '#ff7f32'), ('#6c757d', '#8d969e')  # (colour, hover colour)
     # each button: label, colours, what it does
