@@ -69,24 +69,63 @@ def draw_scene(ax):
         ax.add_collection3d(Poly3DCollection([plate], color='tan', alpha=0.6))
         lx, ly = x + s*np.sign(x), y + s*np.sign(y)           # leg on the side away from the robot
         ax.plot([lx, lx], [ly, ly], [0, z], color='tan')
-    for x, y, z in obj_pos:
-        ax.scatter(x, y, z, color='orange', marker='s', s=120)
+
+def bar(a, b, radius, sides):
+    """Faces of a bar from point a to point b. sides=4 gives a square beam, sides=24 looks round."""
+    axis = (b - a) / np.linalg.norm(b - a)                   # direction along the bar
+    side1 = np.cross(axis, [0, 0, 1])                        # a direction across the bar
+    if np.linalg.norm(side1) < 1e-6:                         # bar is vertical: any sideways direction works
+        side1 = np.array([1.0, 0, 0])
+    side1 = side1 / np.linalg.norm(side1)
+    side2 = np.cross(axis, side1)                            # second direction across the bar
+    angle = np.linspace(0, 2*np.pi, sides + 1) + np.pi/sides  # the shift makes a square beam sit flat
+    outline = radius * (np.outer(np.cos(angle), side1) + np.outer(np.sin(angle), side2))
+    A, B = a + outline, b + outline                          # the outline at each end of the bar
+    walls = [[A[i], A[i+1], B[i+1], B[i]] for i in range(sides)]
+    return walls + [A[:-1], B[:-1]]                          # side walls plus the two end caps
+
+BODY, JOINT, SLIDER, GRIP, BOX = 'darkorange', 'dimgray', 'deepskyblue', 'navy', 'gold'
 
 def draw_robot(ax, q, title):
     ax.cla()
     ax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_zlim(0, 1.3)
+    ax.set_box_aspect((2, 2, 1.3))  # same scale on all three axes, so shapes are not squashed
     ax.set_xlabel('X'); ax.set_ylabel('Y'); ax.set_zlabel('Z')
     draw_scene(ax)
     p = forward_kinematics(q)
     base, shoulder, wrist, tip = p[0], p[1], p[3], p[4]   # p[2] is the shoulder again (link 2 has no length)
-    sleeve = shoulder + (wrist - shoulder) * L2 / (L2 + q[2])  # where the fixed part of the boom ends
-    parts = [(base, shoulder, 'red', 3, 'Link 1 (base column)'),
-             (shoulder, sleeve, 'black', 6, 'Link 3 (boom, fixed part)'),
-             (sleeve, wrist, 'green', 2, 'Link 3 (boom extension, prismatic)'),
-             (wrist, tip, 'blue', 3, 'Link 4 (hand)')]
-    for a, b, color, lw, name in parts:
-        ax.plot([a[0], b[0]], [a[1], b[1]], [a[2], b[2]], '-o', color=color, lw=lw, label=name)
-    ax.scatter(*tip, color='purple', s=30, label='End effector')
+    up = np.array([0, 0, 1.0])
+    boom = (wrist - shoulder) / np.linalg.norm(wrist - shoulder)  # direction the boom points
+    hand = (tip - wrist) / L3                                     # direction the hand points
+    pin = np.array([np.sin(q[0]), -np.cos(q[0]), 0])              # horizontal axis the shoulder and wrist turn about
+    sleeve = shoulder + boom * L2                                 # where the fixed part of the boom ends
+    palm = tip - hand * 0.08                                      # where the two fingers start
+    # each part: start point, end point, radius (m), number of sides, colour
+    parts = [(base, base + 0.05*up, 0.16, 24, JOINT),                    # joint 1: base turntable
+             (base + 0.05*up, shoulder, 0.07, 24, BODY),                 # link 1: column
+             (shoulder - 0.09*pin, shoulder + 0.09*pin, 0.10, 24, JOINT),  # joint 2: shoulder
+             (shoulder, sleeve, 0.065, 4, BODY),                         # boom, fixed outer beam
+             (sleeve - 0.04*boom, sleeve, 0.08, 4, JOINT),               # collar at the end of the outer beam
+             (sleeve, wrist, 0.04, 4, SLIDER),                           # joint 3: inner beam that slides out
+             (wrist - 0.05*pin, wrist + 0.05*pin, 0.05, 24, JOINT),      # joint 4: wrist
+             (wrist, palm, 0.02, 12, GRIP),                              # hand
+             (palm - 0.06*pin, palm + 0.06*pin, 0.02, 4, GRIP),          # gripper palm
+             (palm - 0.05*pin, tip - 0.05*pin, 0.012, 8, GRIP),          # gripper finger
+             (palm + 0.05*pin, tip + 0.05*pin, 0.012, 8, GRIP)]          # gripper finger
+    parts += [(o, o + 0.06*up, 0.042, 4, BOX) for o in obj_pos]         # the three objects, as small boxes
+    faces, colors = [], []
+    for a, b, radius, sides, color in parts:
+        if np.linalg.norm(b - a) > 1e-6:  # skip the inner beam when the boom is fully retracted
+            new = bar(a, b, radius, sides)
+            faces += new
+            colors += [color] * len(new)
+    # one collection for everything, so nearer parts are drawn in front of farther ones
+    # flat colours with thin outlines (no lighting), so a part keeps the same colour as it moves
+    ax.add_collection3d(Poly3DCollection(faces, facecolors=colors, edgecolors='black', linewidths=0.3))
+    ax.scatter(*tip, color='purple', s=40, label='End effector')
+    for color, name in [(BODY, 'Links (column, boom)'), (JOINT, 'Revolute joints (base, shoulder, wrist)'),
+                        (SLIDER, 'Prismatic joint (boom slides out)'), (GRIP, 'Hand and gripper'), (BOX, 'Objects')]:
+        ax.plot([], [], [], color=color, lw=5, label=name)  # legend entries
     ax.legend(loc='upper left', fontsize=7)
     x, y, z = np.round(tip, 2) + 0.0  # + 0.0 stops a tiny rounding error printing as -0.00
     ax.set_title(f'{title}\nEnd effector = ({x:.2f}, {y:.2f}, {z:.2f}) m')
