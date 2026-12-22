@@ -43,7 +43,7 @@ The robot is drawn with solid parts placed on the joint positions from forward k
 - **Inverse kinematics:** given a target (x, y, z), with the hand pointing straight down:
   1. θ1 = atan2(y, x), the base angle (slide 52).
   2. The wrist must sit L3 directly above the target. Seen from the shoulder, the wrist is r = √(x² + y²) away horizontally and h = z + L3 − L1 vertically.
-  3. θ2 = atan2(h, r), the angle of the line from the shoulder to the wrist.
+  3. θ2 = atan2(h, r), the angle between horizontal and the line from the shoulder to the wrist (positive when the wrist is higher than the shoulder).
   4. d = √(r² + h²) − L2, the length of that line minus the retracted boom.
   5. A target that needs d outside the 0 – 0.5 m stroke raises an error.
   6. θ4 = −90° − θ2, so the wrist cancels the boom's tilt and the hand stays vertical.
@@ -83,7 +83,7 @@ python robot.py
 
 - **Floor / Shelf 1 / Shelf 2 / Shelf 3** buttons show the robot pose reaching each position.
 - **Run task** animates the full sequence of moving all three objects onto their shelves.
-- **Reset** puts the objects back on the floor and the robot back at home.
+- **Reset** puts the objects back on the floor, the robot back at home and the camera back to the default view. Drag with the mouse to rotate the view.
 - Buttons are ignored while the robot is moving.
 
 ## Limitations

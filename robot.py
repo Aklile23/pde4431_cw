@@ -184,8 +184,9 @@ def click(action):
         busy = False
 
 def reset(ax):
-    """Put the objects back on the floor and the robot back at home."""
+    """Put the objects back on the floor, the robot back at home and the camera back to the default view."""
     obj_pos[:] = [o.copy() for o in OBJECTS]
+    ax.view_init(elev=30, azim=-60, roll=0)  # matplotlib's default 3D view
     draw_robot(ax, HOME, 'Home')
 
 def main():
