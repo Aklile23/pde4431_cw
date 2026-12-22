@@ -5,7 +5,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 # Link lengths
 L1 = 0.5   # base column: floor to shoulder
-L2 = 0.5   # boom when fully retracted
+L2 = 0.5   # arm when fully retracted
 L3 = 0.2   # hand: wrist to end effector
 
 def dh_transform(a, alpha, d, theta):
@@ -22,8 +22,8 @@ def dh_table(q):
     t1, t2, d, t4 = q
     return [
         (0,   np.pi/2, L1,     t1),            # 1 (R) base rotates about vertical z0
-        (0,   np.pi/2, 0,      t2 + np.pi/2),  # 2 (R) shoulder tilts the boom up/down
-        (0,  -np.pi/2, L2 + d, 0),             # 3 (P) boom slides out along its own length
+        (0,   np.pi/2, 0,      t2 + np.pi/2),  # 2 (R) shoulder tilts the arm up/down
+        (0,  -np.pi/2, L2 + d, 0),             # 3 (P) arm slides out along its own length
         (L3,  0,       0,      t4 - np.pi/2),  # 4 (R) wrist tilts the hand
     ]
 
@@ -46,8 +46,8 @@ def inverse_kinematics(target):
     x, y, z = target
     t1 = np.arctan2(y, x)                        # base angle (slide 52)
     r, h = np.hypot(x, y), z + L3 - L1           # wrist (L3 above the target) seen from the shoulder
-    t2 = np.arctan2(h, r)                        # boom tilt: angle of the shoulder-to-wrist line
-    d = np.hypot(r, h) - L2                      # boom extension: length of that line (Pythagoras)
+    t2 = np.arctan2(h, r)                        # arm tilt: angle of the shoulder-to-wrist line
+    d = np.hypot(r, h) - L2                      # arm extension: length of that line minus L2
     if d < 0 or d > D_MAX:
         raise ValueError(f'target {target} is out of reach')
     t4 = -np.pi/2 - t2                           # wrist cancels the tilt so the hand points down
@@ -102,17 +102,17 @@ def draw_robot(ax, q, title):
     p = forward_kinematics(q)
     base, shoulder, wrist, tip = p[0], p[1], p[3], p[4]   # p[2] is the shoulder again (link 2 has no length)
     up = np.array([0, 0, 1.0])
-    boom = (wrist - shoulder) / np.linalg.norm(wrist - shoulder)  # direction the boom points
+    arm = (wrist - shoulder) / np.linalg.norm(wrist - shoulder)  # direction the arm points
     hand = (tip - wrist) / L3                                     # direction the hand points
     pin = np.array([np.sin(q[0]), -np.cos(q[0]), 0])              # horizontal axis the shoulder and wrist turn about
-    sleeve = shoulder + boom * L2                                 # where the fixed part of the boom ends
+    sleeve = shoulder + arm * L2                                 # where the fixed part of the arm ends
     palm = tip - hand * 0.08                                      # where the two fingers start
     # each part: start point, end point, radius (m), number of sides, colour
     parts = [(base, base + 0.05*up, 0.16, 24, JOINT),                    # joint 1: base turntable
              (base + 0.05*up, shoulder, 0.07, 24, BODY),                 # link 1: column
              (shoulder - 0.09*pin, shoulder + 0.09*pin, 0.10, 24, JOINT),  # joint 2: shoulder
-             (shoulder, sleeve, 0.065, 4, BODY),                         # boom, fixed outer beam
-             (sleeve - 0.04*boom, sleeve, 0.08, 4, JOINT),               # collar at the end of the outer beam
+             (shoulder, sleeve, 0.065, 4, BODY),                         # arm, fixed outer beam
+             (sleeve - 0.04*arm, sleeve, 0.08, 4, JOINT),               # collar at the end of the outer beam
              (sleeve, wrist, 0.04, 4, SLIDER),                           # joint 3: inner beam that slides out
              (wrist - 0.05*pin, wrist + 0.05*pin, 0.05, 24, JOINT),      # joint 4: wrist
              (wrist, palm, 0.02, 12, GRIP),                              # hand
@@ -123,7 +123,7 @@ def draw_robot(ax, q, title):
     parts += shelf_parts()
     faces, colors = [], []
     for a, b, radius, sides, color in parts:
-        if np.linalg.norm(b - a) > 1e-6:  # skip the inner beam when the boom is fully retracted
+        if np.linalg.norm(b - a) > 1e-6:  # skip the inner beam when the arm is fully retracted
             new = bar(a, b, radius, sides)
             faces += new
             colors += [color] * len(new)
@@ -133,8 +133,8 @@ def draw_robot(ax, q, title):
     ax.scatter(*tip, color='purple', s=40, label='End effector')
     for i, (x, y, z) in enumerate(SHELVES):
         ax.text(x, y, z + 0.12, f'Shelf {i+1}', ha='center', fontsize=8, fontweight='bold')
-    for color, name in [(BODY, 'Links (column, boom)'), (JOINT, 'Revolute joints (base, shoulder, wrist)'),
-                        (SLIDER, 'Prismatic joint (boom slides out)'), (GRIP, 'Hand and gripper'), (BOX, 'Objects'), (BOARD, 'Shelves')]:
+    for color, name in [(BODY, 'Links (column, arm)'), (JOINT, 'Revolute joints (base, shoulder, wrist)'),
+                        (SLIDER, 'Prismatic joint (arm slides out)'), (GRIP, 'Hand and gripper'), (BOX, 'Objects'), (BOARD, 'Shelves')]:
         ax.plot([], [], [], color=color, lw=5, label=name)  # legend entries
     ax.legend(loc='upper left', bbox_to_anchor=(-0.08, 1.0), fontsize=8, facecolor='white', framealpha=0.9)
     x, y, z = np.round(tip, 2) + 0.0  # + 0.0 stops a tiny rounding error printing as -0.00

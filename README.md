@@ -8,18 +8,18 @@ A 4-joint **R-R-P-R** robot arm, simulated in Python in 3D with solid links. It 
 
 ## The robot
 
-The robot is a short column with a boom on top that slides in and out (the prismatic joint), mounted on a fixed base at the origin (z up, floor at z = 0). It is the Stanford arm (R-R-P) from the lecture slides (slide 10) with a wrist joint added, so the boom tilts and extends like a crane, and the hand always points straight down at the object.
+The robot is the Stanford arm (R-R-P) from the lecture slides (slide 10) with a wrist joint added. It stands on a fixed base at the origin (z up, floor at z = 0). The arm tilts and slides in and out, and the wrist keeps the hand pointing straight down at the object.
 
 | Joint | Type | What it does |
 |---|---|---|
 | 1 | Revolute (θ1) | Base: rotates the whole robot about the vertical axis |
-| 2 | Revolute (θ2) | Shoulder: tilts the boom up and down. θ2 is the boom's angle above horizontal |
-| 3 | Prismatic (d) | The boom slides out along its own length, stroke 0 – 0.5 m |
-| 4 | Revolute (θ4) | Wrist: tilts the hand. At θ4 = 0 the hand is in line with the boom. The tip of the hand is the end effector |
+| 2 | Revolute (θ2) | Shoulder: tilts the arm up and down. θ2 is the arm's angle above horizontal |
+| 3 | Prismatic (d) | The arm slides out along its own length, stroke 0 – 0.5 m |
+| 4 | Revolute (θ4) | Wrist: tilts the hand. At θ4 = 0 the hand is in line with the arm. The tip of the hand is the end effector |
 
-Link lengths: L1 = 0.5 m (base column, floor to shoulder), L2 = 0.5 m (boom when fully retracted), L3 = 0.2 m (hand). The boom is 0.5 m long retracted and 1.0 m fully extended. Link 2 has zero length (the shoulder and the start of the boom are at the same point), so it is not drawn.
+Link lengths: L1 = 0.5 m (base column, floor to shoulder), L2 = 0.5 m (arm when fully retracted), L3 = 0.2 m (hand). Link 2 has zero length, because the shoulder and the start of the arm are at the same point.
 
-The robot is drawn with solid parts placed on the joint positions from forward kinematics: a base turntable, a column, round housings at the shoulder and wrist, a square outer beam with a thinner inner beam that slides out of it (the prismatic joint), and a two-finger gripper. The end effector is the point between the fingertips.
+The solid parts are drawn on the joint positions from forward kinematics. The blue inner beam sliding out of the orange outer beam is the prismatic joint, and the end effector is the point between the fingertips.
 
 ## DH parameters (standard DH)
 
@@ -30,10 +30,10 @@ The robot is drawn with solid parts placed on the joint positions from forward k
 | 3 (P) | 0 | −90° | L2 + d | 0° |
 | 4 (R) | L3 | 0° | 0 | θ4 − 90° |
 
-- α1 = 90° twists z from vertical to horizontal, so the shoulder tilts the boom in a vertical plane.
-- α2 = 90° twists z again so it points along the boom. Joint 3 is the prismatic joint: its variable d is added to the fixed length L2 and slides along that z axis.
+- α1 = 90° twists z from vertical to horizontal, so the shoulder tilts the arm in a vertical plane.
+- α2 = 90° twists z again so it points along the arm. The prismatic joint slides along that z axis, so its variable d is added to the fixed length L2.
 - α3 = −90° twists z back to horizontal, so the wrist turns in the same vertical plane as the shoulder.
-- The fixed +90° and −90° in the θ column only set where zero is: θ2 = 0 means the boom is horizontal, and θ4 = 0 means the hand is in line with the boom.
+- The fixed +90° and −90° in the θ column only set where zero is: θ2 = 0 means the arm is horizontal, and θ4 = 0 means the hand is in line with the arm.
 
 ## How it works
 
@@ -43,27 +43,20 @@ The robot is drawn with solid parts placed on the joint positions from forward k
 - **Inverse kinematics:** given a target (x, y, z), with the hand pointing straight down:
   1. θ1 = atan2(y, x), the base angle (slide 52).
   2. The wrist must sit L3 directly above the target. Seen from the shoulder, the wrist is r = √(x² + y²) away horizontally and h = z + L3 − L1 vertically.
-  3. θ2 = atan2(h, r), the angle between horizontal and the line from the shoulder to the wrist (positive when the wrist is higher than the shoulder).
-  4. d = √(r² + h²) − L2, the length of that line minus the retracted boom.
+  3. θ2 = atan2(h, r), the angle between horizontal and the line from the shoulder to the wrist.
+  4. d = √(r² + h²) − L2, the length of that line minus the retracted arm.
   5. A target that needs d outside the 0 – 0.5 m stroke raises an error.
-  6. θ4 = −90° − θ2, so the wrist cancels the boom's tilt and the hand stays vertical.
+  6. θ4 = −90° − θ2, so the wrist cancels the arm's tilt and the hand stays vertical.
   7. Every IK answer is checked by running it back through forward kinematics (slide 54).
-- **Pick-and-place task:** for each object the arm does these steps, and after the last object it returns home:
-  1. approach (15 cm above the object)
-  2. reach
-  3. pick & lift
-  4. carry to 15 cm above the shelf
-  5. place
-  6. release
-
-  A carried object moves with the end effector. Each target is converted to joint values with IK, and the base turns the short way round between targets.
+- **Pick-and-place task:** for each object the arm does six steps: approach (15 cm above the object), reach, pick & lift, carry (to 15 cm above the shelf), place, release. After the last object it returns home.
+  - Each target is converted to joint values with IK, and a carried object moves with the end effector.
 - **Independent study – smooth cubic trajectory (not taught in class):**
   - Joints are interpolated with the cubic polynomial s(t) = 3t² − 2t³ instead of a straight line.
   - Because s′(0) = s′(1) = 0, every joint starts and stops at zero speed, so motion speeds up and slows down smoothly instead of jerking.
 
 ## Scene (metres)
 
-The three objects sit in a straight row on the floor, 0.5 m, 0.7 m and 0.9 m from the base. The base faces the same way for every pick-up and only the boom slides further out each time, which shows the prismatic joint at work. The shelves are at three heights in three directions.
+The three objects sit in a straight row on the floor, 0.5 m, 0.7 m and 0.9 m from the base, so for each pick-up only the arm slides further out. The shelves are at three heights in three directions.
 
 | | Position (x, y, z) |
 |---|---|
@@ -72,7 +65,7 @@ The three objects sit in a straight row on the floor, 0.5 m, 0.7 m and 0.9 m fro
 | Shelf 2 | (0, 0.8, **0.6**) |
 | Shelf 3 | (−0.45, 0.45, **0.9**) |
 
-Each shelf is drawn as a 24 cm square board on four legs. The position in the table is the centre of the board's top surface.
+Each shelf position is the centre of the board's top surface.
 
 ## How to run
 
@@ -88,4 +81,4 @@ python robot.py
 
 ## Limitations
 
-- This is a kinematics-only model. The solid parts are only for display: there is no gripper, dynamics or collision checking.
+- This is a kinematics-only model. The solid shapes are only for display, and there is no collision checking.
